@@ -20,6 +20,10 @@ function reply(req: Request, status: number, data: unknown): Response {
 }
 const text = (value: unknown, max = 1200) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const isInteger1to5 = (v: unknown) => Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 5;
+const CATA_ALLOWED: Record<string,Set<string>> = {
+  soup: new Set(['clear','cloudy','thin','thick','creamy','chunky','soft_bits','firm_bits','aromatic','vegetable','sour','sweet','oily','grainy']),
+  main: new Set(['soft','dry','juicy','chewy','crispy','sticky','crumbly','creamy','dense','spiced','sweet','sour','oily','gravy','lumpy','grainy']),
+};
 const rating = (v: unknown) => (v == null || v === 0 || isInteger1to5(v)) ? (v || null) : undefined;
 const jar = (v: unknown) => (v === '' || v == null || v === 'na' || ['1','2','3','4','5'].includes(v as string)) ? (v || null) : undefined;
 function cleanse(payload: Record<string, unknown>) {
@@ -53,6 +57,7 @@ function cleanse(payload: Record<string, unknown>) {
     const flags = r.flags && typeof r.flags === 'object' ? r.flags as Record<string, unknown> : {};
     const cata = r.cata;
     if (!Array.isArray(cata) || cata.length > 30 || cata.some(x => typeof x !== 'string' || !/^[a-z0-9_-]{2,40}$/.test(x))) throw Error('Érvénytelen CATA-válasz.');
+    if (cata.some(x => !CATA_ALLOWED[course]?.has(x))) throw Error('Ismeretlen CATA-tulajdonság.');
     const selected = [...new Set(cata)];
     const results = Object.fromEntries(['appearance','smell','taste','overall'].map(k => [k, rating(r[k])]));
     if (Object.values(results).some(x => x === undefined)) throw Error('Hibás kedveltségi pontszám.');
@@ -112,6 +117,7 @@ Deno.serve(async req => {
     const input = JSON.parse(raw);
     if (!input || typeof input !== 'object') return reply(req,400,{error:'Hibás adatcsomag.'});
     if (!(await verifyTurnstile(text(input.turnstile_token, 2048)))) return reply(req,403,{error:'A beküldés ellenőrzése sikertelen.'});
+    if (!input.record || typeof input.record !== 'object') return reply(req,400,{error:'Hiányzó kitöltési adat.'});
     const record = cleanse(input.record);
     const url = env('SUPABASE_URL'), key = env('SUPABASE_SECRET_KEY') || env('SUPABASE_SERVICE_ROLE_KEY');
     if (!url || !key) return reply(req,503,{error:'Az adatbázis nincs beállítva.'});
@@ -133,7 +139,7 @@ Deno.serve(async req => {
     return reply(req,201,{ok:true,submission_id:record.submission_id});
   } catch(e) {
     if (e instanceof SyntaxError) return reply(req,400,{error:'Hibás JSON.'});
-    if (e instanceof Error && /Hibás|Hiányzó|Nem fogyasztott|Érvénytelen|Csak az elmúlt|Két fogás|A leves/.test(e.message))
+    if (e instanceof Error && /Hibás|Hiányzó|Nem fogyasztott|Érvénytelen|Csak az elmúlt|Két fogás|A leves|Ismeretlen/.test(e.message))
       return reply(req,400,{error:e.message});
     console.error('Submission failed', e);
     return reply(req,500,{error:'A központi mentés nem sikerült.'});

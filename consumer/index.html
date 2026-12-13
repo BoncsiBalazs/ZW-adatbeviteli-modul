@@ -1022,7 +1022,7 @@ window.ZWC_CATALOG = {
 const CAT=window.ZWC_CATALOG||{institutions:[],dishes:[]};
 const ZWC_CONFIG=window.ZW_CONSUMER_CONFIG||{};
 const CLOUD_READY=!!(ZWC_CONFIG.apiUrl&&ZWC_CONFIG.turnstileSiteKey);
-let sending=false, turnstileId=null;
+let sending=false, turnstileId=null, pendingRecord=null;
 const K_DRAFT='zwconsumer_1_draft', K_STORE='zwconsumer_1_submissions';
 const types=['soup','main'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1153,7 +1153,8 @@ async function trySubmit(){
  if(!CLOUD_READY){error='A központi beküldés nincs beállítva.';return render()}
  const token=window.turnstile?.getResponse(turnstileId) || '';
  if(!token){error='A beküldés előtt végezd el az ellenőrzést.';return render()}
- const record=createRecord();
+ const record=pendingRecord || createRecord();
+ pendingRecord=record;
  sending=true;const button=app.querySelector('[data-submit]');
  if(button){button.disabled=true;button.textContent='Beküldés folyamatban…';}
  try {
@@ -1163,15 +1164,15 @@ async function trySubmit(){
   finally {clearTimeout(timer)}
   const data=await response.json().catch(()=>({}));
   if(!response.ok||data.ok!==true)throw new Error(data.error||'A beküldés nem sikerült.');
-  state=mkState();state.step=4;state.submitted=true;
+  pendingRecord=null;state=mkState();state.step=4;state.submitted=true;
   try{localStorage.removeItem(K_DRAFT)}catch(_){}
   error='';sending=false;render(true);
  }catch(e){sending=false;error='Nem sikerült elküldeni az értékelést. Az adatok még az űrlapon vannak. Ellenőrizd az internetkapcsolatot, majd próbáld újra.';console.warn('Consumer beküldési hiba',e);render();}
 }
-app.addEventListener('click',e=>{const btn=e.target.closest('button');if(!btn)return;if(btn.dataset.adminExport){adminExport(btn.dataset.adminExport);return}if(btn.dataset.adminWipe){if(confirm('Biztosan törlöd az összes itt mentett kitöltést?')){localStorage.removeItem(K_STORE);render()}return}if(btn.dataset.set!==undefined){state[btn.dataset.set]=btn.dataset.value;error='';saveAndRender();return}if(btn.dataset.dishset){state[btn.dataset.dishset][btn.dataset.key]=btn.dataset.value;saveAndRender();return}if(btn.dataset.rate){const d=state[btn.dataset.rate];d[btn.dataset.metric]=Number(btn.dataset.value);saveAndRender();return}if(btn.dataset.cata){selectCata(btn.dataset.cata,btn.dataset.cataKey);return}if(btn.dataset.more){let t=btn.dataset.more;showAll[t]=!showAll[t];search[t]='';render();return}if(btn.dataset.jar){const d=state[btn.dataset.jar],key=btn.dataset.key;d[key]=d[key]===btn.dataset.value?'':btn.dataset.value;saveAndRender();return}if(btn.dataset.back!==undefined){state.step=Math.max(0,Number(btn.dataset.back)-1);error='';saveAndRender(true);return}if(btn.dataset.next!==undefined){if(state.step===0){error=validateSetup();if(error){render();return}}error='';state.step=Math.min(3,state.step+1);saveAndRender(true);return}if(btn.dataset.submit){void trySubmit();return}if(btn.dataset.restart){state=mkState();showAll={soup:false,main:false};search={soup:'',main:''};error='';saveAndRender(true);return}});
+app.addEventListener('click',e=>{const btn=e.target.closest('button');if(!btn)return;if(btn.dataset.adminExport){adminExport(btn.dataset.adminExport);return}if(btn.dataset.adminWipe){if(confirm('Biztosan törlöd az összes itt mentett kitöltést?')){localStorage.removeItem(K_STORE);render()}return}if(btn.dataset.set!==undefined){state[btn.dataset.set]=btn.dataset.value;error='';saveAndRender();return}if(btn.dataset.dishset){state[btn.dataset.dishset][btn.dataset.key]=btn.dataset.value;saveAndRender();return}if(btn.dataset.rate){const d=state[btn.dataset.rate];d[btn.dataset.metric]=Number(btn.dataset.value);saveAndRender();return}if(btn.dataset.cata){selectCata(btn.dataset.cata,btn.dataset.cataKey);return}if(btn.dataset.more){let t=btn.dataset.more;showAll[t]=!showAll[t];search[t]='';render();return}if(btn.dataset.jar){const d=state[btn.dataset.jar],key=btn.dataset.key;d[key]=d[key]===btn.dataset.value?'':btn.dataset.value;saveAndRender();return}if(btn.dataset.back!==undefined){state.step=Math.max(0,Number(btn.dataset.back)-1);error='';saveAndRender(true);return}if(btn.dataset.next!==undefined){if(state.step===0){error=validateSetup();if(error){render();return}}error='';state.step=Math.min(3,state.step+1);saveAndRender(true);return}if(btn.dataset.submit){void trySubmit();return}pendingRecord=null;if(btn.dataset.restart){state=mkState();showAll={soup:false,main:false};search={soup:'',main:''};error='';saveAndRender(true);return}});
 function bindUpdate(el){if(el.dataset.field!==undefined){state[el.dataset.field]=el.value;return}if(el.dataset.note){state[el.dataset.note].notes[el.dataset.noteKey]=el.value;return}if(el.dataset.text){state[el.dataset.text][el.dataset.key]=el.value;return}if(el.dataset.bool){state[el.dataset.bool]=!!el.checked;if(el.dataset.bool==='soup_skip'&&el.checked){state.soup_name='';state.soup=mkDish()}if(el.dataset.bool==='main_skip'&&el.checked){state.main_name='';state.main=mkDish()}return}if(el.dataset.flag){state[el.dataset.flag].flags[el.dataset.flagKey]=!!el.checked;return}}
-app.addEventListener('input',e=>{const el=e.target;if(el.dataset.filter){search[el.dataset.filter]=el.value;const pos=el.selectionStart;render();const fresh=app.querySelector(`[data-filter="${el.dataset.filter}"]`);if(fresh){fresh.focus();fresh.setSelectionRange(pos,pos);}return}bindUpdate(el);saveDraft()});
-app.addEventListener('change',e=>{const el=e.target;bindUpdate(el);saveDraft();if(el.dataset.bool||el.dataset.flag)render();});
+app.addEventListener('input',e=>{pendingRecord=null;const el=e.target;if(el.dataset.filter){search[el.dataset.filter]=el.value;const pos=el.selectionStart;render();const fresh=app.querySelector(`[data-filter="${el.dataset.filter}"]`);if(fresh){fresh.focus();fresh.setSelectionRange(pos,pos);}return}bindUpdate(el);saveDraft()});
+app.addEventListener('change',e=>{pendingRecord=null;const el=e.target;bindUpdate(el);saveDraft();if(el.dataset.bool||el.dataset.flag)render();});
 const closeModal=()=>{if(dialog.open)dialog.close();};
 document.getElementById('modal-close').addEventListener('click',closeModal);document.getElementById('modal-ok').addEventListener('click',closeModal);dialog.addEventListener('click',e=>{if(e.target===dialog)closeModal()});
 window.addEventListener('hashchange',()=>render(true));
