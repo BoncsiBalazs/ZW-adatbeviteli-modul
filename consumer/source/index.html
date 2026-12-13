@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c6a53">
+  <meta name="description" content="ZeroWaste Consumer – digitális, gyermekbarát közétkeztetési elégedettségi kérdőív. ">
+  <title>ZeroWaste Consumer | Fogyasztói elégedettség</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/icon-192.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js" defer></script>
+  <script src="catalog.js" defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand" aria-label="ZeroWaste Consumer">
+        <img class="brand-logo" src="assets/mate-logo.png" alt="Magyar Agrár- és Élettudományi Egyetem – Élelmiszertudományi és Technológiai Intézet">
+        <span class="brand-words"><strong>ZeroWaste Consumer</strong><small>FOGYASZTÓI ÉRTÉKELÉS</small></span>
+      </div>
+      <span class="topbar-right">MATE · Élelmiszertudományi kutatás</span>
+    </header>
+    <main class="main-grid">
+      <aside class="sidebar" aria-label="Kitöltési lépések">
+        <div class="sidebar-head">AZ ÉRTÉKELÉS MENETE</div>
+        <div id="step-list" class="step-list"></div>
+
+      </aside>
+      <section class="page-card" aria-live="polite" id="app"></section>
+    </main>
+    <footer class="footer"><span>ZeroWaste Consumer</span><span>MATE · Magyar Agrár- és Élettudományi Egyetem</span></footer>
+  </div>
+  <dialog id="help-dialog" class="modal" aria-labelledby="modal-title">
+    <div class="modal-header"><span class="mini-eyebrow">ÉRZÉKSZERVI KISOKOS</span><button type="button" class="icon-button" id="modal-close" aria-label="Bezárás">×</button></div>
+    <div class="modal-symbol" aria-hidden="true">✦</div>
+    <h2 id="modal-title"></h2>
+    <p id="modal-definition"></p>
+    <p class="modal-footer-note">Csak akkor jelöld be, ha valóban ezt érezted az ételben.</p>
+    <button id="modal-ok" class="btn btn-primary btn-full" type="button">Értem</button>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,7 @@
+project_id = "zerowaste-consumer"
+
+[functions.submit-response]
+verify_jwt = false
+
+[functions.read-responses]
+verify_jwt = false
